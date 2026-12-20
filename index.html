@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Weather</title>
+<meta name="description" content="Current weather, hourly forecast, rain radar and 5-day forecast with a dynamic sky.">
+<meta name="theme-color" content="#0b1020">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%E2%98%80%EF%B8%8F%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="styles.css?v=4">
+</head>
+<body>
+<canvas id="sky" aria-hidden="true"></canvas>
+<div class="grain" aria-hidden="true"></div>
+
+<header class="top">
+  <form id="searchForm" class="search" role="search" autocomplete="off">
+    <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+    <input id="searchInput" type="search" name="q" placeholder="Search for a place…" aria-label="Search for a place" enterkeyhint="search">
+    <ul id="suggestions" class="suggestions" role="listbox" hidden></ul>
+  </form>
+  <div class="top-right">
+    <button id="geoBtn" class="icon-btn" title="Use my location" aria-label="Use my location">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v3m0 14v3M2 12h3m14 0h3"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="1.6" fill="currentColor" stroke="none"/></svg>
+    </button>
+    <button id="animBtn" class="icon-btn" title="Sky animations: auto" aria-label="Toggle sky animations">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v3m0 12v3M3 12h3m12 0h3M5.6 5.6l2.1 2.1m8.6 8.6 2.1 2.1m0-12.8-2.1 2.1M7.7 16.3l-2.1 2.1"/><circle cx="12" cy="12" r="3.2"/></svg>
+    </button>
+    <button id="unitBtn" class="icon-btn unit" title="Toggle °C / °F" aria-label="Toggle between Celsius and Fahrenheit">°C</button>
+  </div>
+</header>
+
+<main>
+  <section id="hero" class="hero">
+    <div class="hero-left">
+      <div class="place">
+        <h1 id="placeName">Locating…</h1>
+        <div id="placeSub" class="place-sub"></div>
+      </div>
+      <div class="temp-row">
+        <span id="temp" class="temp">–</span>
+        <span class="temp-block">
+          <span id="condIcon" class="cond-icon" aria-hidden="true"></span>
+          <span id="cond" class="cond">Loading…</span>
+        </span>
+      </div>
+      <div class="feels">Feels like <b id="feels">–</b></div>
+      <div id="nowLine" class="now-line"></div>
+      <div class="hero-chips">
+        <div class="chip"><span>UV index</span><b id="uv">–</b><em id="uvLbl"></em></div>
+        <div class="chip"><span>Wind</span><b id="wind">–</b><em id="windLbl"></em></div>
+        <div class="chip"><span>Humidity</span><b id="hum">–</b><em id="humLbl"></em></div>
+        <div class="chip"><span>Air</span><b id="aqi">–</b><em id="aqiLbl"></em></div>
+      </div>
+    </div>
+    <div class="hero-right">
+      <div id="sunInfo" class="sun-card"></div>
+    </div>
+  </section>
+
+  <div id="alerts" class="alerts" hidden></div>
+
+  <section class="card rain-card">
+    <div class="card-head">
+      <h2>Next 2 hours</h2>
+      <span id="rainSummary" class="pill-soft">–</span>
+    </div>
+    <div id="rainChart" class="rain-chart" aria-live="polite"></div>
+    <div class="rain-axis"><span>now</span><span>+1 hr</span><span>+2 hr</span></div>
+    <div class="source">Precipitation forecast: <a href="https://www.buienradar.nl" target="_blank" rel="noopener">Buienradar.nl</a></div>
+  </section>
+
+  <section class="card">
+    <div class="card-head">
+      <h2>Hourly forecast</h2>
+      <span class="pill-soft">24 hours</span>
+    </div>
+    <div id="hourly" class="hourly"></div>
+  </section>
+
+  <section class="card">
+    <div class="card-head">
+      <h2>5-day forecast</h2>
+      <span class="pill-soft" id="dailyRange"></span>
+    </div>
+    <div id="daily" class="daily"></div>
+  </section>
+
+  <section class="grid2">
+    <div class="card">
+      <div class="card-head"><h2>Details</h2></div>
+      <div id="details" class="details"></div>
+    </div>
+    <div class="card">
+      <div class="card-head"><h2>Sun &amp; moon</h2></div>
+      <div id="moonCard" class="moon-card"></div>
+    </div>
+  </section>
+
+  <section class="card uv-card">
+    <div class="card-head"><h2>UV index today</h2><span id="uvPeak" class="pill-soft"></span></div>
+    <div id="uvChart" class="uv-chart"></div>
+    <div class="uv-axis"><span>00:00</span><span>06:00</span><span>12:00</span><span>18:00</span><span>23:00</span></div>
+    <p class="hint" id="uvHint"></p>
+  </section>
+
+  <footer class="foot">
+    <span>Weather data: <a href="https://open-meteo.com" target="_blank" rel="noopener">Open-Meteo</a> ·
+      <a href="https://www.buienradar.nl" target="_blank" rel="noopener">Buienradar.nl</a> ·
+      <a href="https://www.met.no" target="_blank" rel="noopener">MET Norway</a></span>
+    <span id="updated" class="updated"></span>
+  </footer>
+</main>
+
+<div id="toast" class="toast" hidden></div>
+
+<script type="module" src="app.js?v=4"></script>
+</body>
+</html>
