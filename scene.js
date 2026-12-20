@@ -53,6 +53,7 @@ export class SkyScene {
     this.skyGrad = null;
     this.vignette = null;
     this.last = performance.now();
+    this.lastDraw = 0;
     this.loop = this.loop.bind(this);
     this.resize();
     window.addEventListener('resize', () => this.resize());
@@ -111,7 +112,11 @@ export class SkyScene {
       x: rnd(-80, this.w + 80), y: rnd(this.h * 0.18, this.h * 0.45),
       v: rnd(14, 30), ph: rnd(0, TAU), s: rnd(0.7, 1.3)
     }));
-    if (this.mode === 'off') this.draw();
+    /* Assigning canvas.width/height clears the canvas. On mobile, hiding/showing
+       the browser URL bar fires resize events mid-scroll — exactly while the
+       animation loop is paused — which left the canvas black until scrolling
+       stopped. Always repaint immediately after a resize. */
+    this.draw();
   }
 
   buildStars() {
@@ -275,11 +280,23 @@ export class SkyScene {
   loop(now) {
     if (!this.running) return;
     requestAnimationFrame(this.loop);
-    if (document.hidden || this.scrolling) { this.last = now; return; }
+    if (document.hidden) { this.last = now; return; }
     const minFrame = this.lite ? 45 : 0; // ~22 fps in lite mode
     if (now - this.last < minFrame) return;
     const dt = Math.min(0.1, (now - this.last) / 1000);
     this.last = now;
+    if (this.scrolling) {
+      /* While scrolling, skip animation updates and draw only occasionally:
+         little enough to keep scrolling smooth, often enough that the canvas
+         never stays blank (browsers may evict an undrawn canvas under memory
+         pressure; mobile URL-bar resize events clear it too — resize()
+         repaints immediately). */
+      if (now - this.lastDraw < 400) return;
+      this.lastDraw = now;
+      this.draw();
+      return;
+    }
+    this.lastDraw = now;
     this.t += dt;
     this.update(dt);
     this.draw();

@@ -1,6 +1,6 @@
 /* Moon position via Open-Meteo (hourly moon_phase), so the moon shown in the
    scene really is in the sky. Own Meeus calculation in weather.js is the fallback. */
-import * as W from './weather.js';
+import * as W from './weather.js?v=5';
 
 export async function loadAstro(place) {
   const url = `https://api.open-meteo.com/v1/forecast?latitude=${place.latitude}&longitude=${place.longitude}` +

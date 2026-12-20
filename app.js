@@ -1,8 +1,8 @@
-import * as W from './weather.js';
-import { SkyScene } from './scene.js';
-import { icon } from './icons.js';
-import { kindFromCode, intensityFrom, sunPosition, nextSunEvent, fmtDuration } from './derive.js';
-import { loadAstro, moonPhaseFromOpenMeteo } from './astro.js';
+import * as W from './weather.js?v=5';
+import { SkyScene } from './scene.js?v=5';
+import { icon } from './icons.js?v=5';
+import { kindFromCode, intensityFrom, sunPosition, nextSunEvent, fmtDuration } from './derive.js?v=5';
+import { loadAstro, moonPhaseFromOpenMeteo } from './astro.js?v=5';
 
 const $ = id => document.getElementById(id);
 const scene = new SkyScene($('sky'));
