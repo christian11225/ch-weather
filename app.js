@@ -1,11 +1,18 @@
-import * as W from './weather.js?v=5';
-import { SkyScene } from './scene.js?v=5';
-import { icon } from './icons.js?v=5';
-import { kindFromCode, intensityFrom, sunPosition, nextSunEvent, fmtDuration } from './derive.js?v=5';
-import { loadAstro, moonPhaseFromOpenMeteo } from './astro.js?v=5';
+import * as W from './weather.js?v=6';
+import { SkyScene } from './scene.js?v=6';
+import { icon } from './icons.js?v=6';
+import { kindFromCode, intensityFrom, sunPosition, nextSunEvent, fmtDuration } from './derive.js?v=6';
+import { loadAstro, moonPhaseFromOpenMeteo } from './astro.js?v=6';
 
 const $ = id => document.getElementById(id);
 const scene = new SkyScene($('sky'));
+
+/* Location consent: 'geo' (use browser location) or 'manual' (enter a place
+   yourself). Asked via an in-page dialog on the first visit — never a bare
+   browser permission popup — and remembered across visits. */
+const CONSENT_KEY = 'weather.locationConsent';
+const getConsent = () => localStorage.getItem(CONSENT_KEY);
+const setConsent = v => localStorage.setItem(CONSENT_KEY, v);
 
 let unit = localStorage.getItem('weather.unit') || 'C';
 let place = JSON.parse(localStorage.getItem('weather.place') || 'null') || W.DEFAULT_PLACE;
@@ -449,6 +456,7 @@ async function userSearch(raw) {
 
 function pick(c) {
   place = { name: c.name, latitude: c.latitude, longitude: c.longitude, admin1: c.admin1, country: c.country };
+  setConsent('manual');
   input.value = '';
   sug.hidden = true;
   const u = new URL(location.href);
@@ -479,11 +487,14 @@ async function reverseGeocode(latitude, longitude) {
   return { name, admin1, country };
 }
 
-/* Default location: the browser's geolocation. Falls back to DEFAULT_PLACE
-   (without persisting it, so the next visit asks again). */
+/* Default location: the browser's geolocation, but only after the visitor
+   explicitly chose it (consent dialog on first visit, GPS button later).
+   Falls back to DEFAULT_PLACE (without persisting it, so the choice is
+   asked again on the next visit). */
 function locateAndLoad(initial = false) {
   if (!navigator.geolocation || !window.isSecureContext) {
-    if (initial) load(W.DEFAULT_PLACE, { persist: false });
+    if (getConsent() === 'geo') localStorage.removeItem(CONSENT_KEY);
+    if (initial) load(W.DEFAULT_PLACE, { persist: false, silent: true });
     else toast('Geolocation is not supported by this browser.', 2500);
     return;
   }
@@ -494,16 +505,41 @@ function locateAndLoad(initial = false) {
     place = { name: geo.name, latitude, longitude, admin1: geo.admin1, country: geo.country };
     load(place);
   }, () => {
+    /* Failed or denied at browser level: forget the 'geo' choice so the
+       consent dialog returns on the next visit. */
+    if (getConsent() === 'geo') localStorage.removeItem(CONSENT_KEY);
     if (initial) {
-      load(W.DEFAULT_PLACE, { persist: false });
-      toast('Location unavailable — showing the default location. Use the location button to try again.', 4000);
+      load(W.DEFAULT_PLACE, { persist: false, silent: true });
+      toast('Location unavailable — showing the default location. You can choose again via the location button.', 4000);
     } else {
       toast('Location unavailable or denied.', 3000);
     }
   }, { timeout: 9000, maximumAge: 600000 });
 }
 
-$('geoBtn')?.addEventListener('click', () => locateAndLoad(false));
+$('geoBtn')?.addEventListener('click', () => { setConsent('geo'); locateAndLoad(false); });
+
+/* ---------- location consent dialog (first visit) ---------- */
+function showLocationDialog() {
+  const dlg = $('locationDialog');
+  if (!dlg) return;
+  dlg.hidden = false;
+  $('locationAllow')?.focus();
+}
+function hideLocationDialog() {
+  const dlg = $('locationDialog');
+  if (dlg) dlg.hidden = true;
+}
+$('locationAllow')?.addEventListener('click', () => {
+  setConsent('geo');
+  hideLocationDialog();
+  locateAndLoad(false);
+});
+$('locationManual')?.addEventListener('click', () => {
+  setConsent('manual');
+  hideLocationDialog();
+  input.focus();
+});
 
 /* ---------- sky animation preference: auto / full / off ---------- */
 const animBtn = $('animBtn');
@@ -553,15 +589,24 @@ window.addEventListener('unhandledrejection', e => {
 /* ---------- start ---------- */
 const qs = new URLSearchParams(location.search);
 const savedPlace = JSON.parse(localStorage.getItem('weather.place') || 'null');
+const consent = getConsent();
 if (qs.get('lat') && qs.get('lon')) {
   place = { name: qs.get('name') || 'Selected location', latitude: +qs.get('lat'), longitude: +qs.get('lon'), admin1: '', country: '' };
   load(place);
+} else if (consent === 'geo') {
+  /* Returning visitor who chose location: use it automatically. */
+  locateAndLoad(true);
 } else if (savedPlace && typeof savedPlace.latitude === 'number') {
   place = savedPlace;
   load(place);
+} else if (consent === 'manual') {
+  /* Returning visitor who chose manual entry: no dialog, no geolocation. */
+  load(W.DEFAULT_PLACE, { persist: false, silent: true });
 } else {
-  /* First visit: default to the browser's location (falls back to DEFAULT_PLACE). */
-  locateAndLoad(true);
+  /* First visit: ask via the in-page dialog before any browser permission
+     popup. The default location loads behind it so the page is never empty. */
+  load(W.DEFAULT_PLACE, { persist: false, silent: true });
+  showLocationDialog();
 }
 
 /* periodic refresh (5 min) + recompute sun/moon every minute */

@@ -12,7 +12,8 @@ A lightweight, dependency-free weather dashboard with a live, dynamic sky that m
 - **UV index chart** for today, with protection advice
 - **Weather alerts** (MET Norway)
 - **Dynamic canvas sky** — day/night cycle with real sun and moon positions, drifting clouds, rain, snow, thunderstorms with lightning, fog, rainbows and birds
-- **Search any place** in the world, or use **browser geolocation** (the default on first visit)
+- **Search any place** in the world, or use **browser geolocation**
+- **Privacy-friendly location consent** — on the first visit an in-page dialog asks whether to use your location or enter a place manually (no bare browser permission popup). The choice is remembered; the GPS and search buttons in the header let you change it anytime
 - **°C / °F** toggle
 
 ## Performance & mobile
@@ -48,8 +49,9 @@ Then open <http://localhost:8080>. To deploy, upload the files to any static web
 
 - Vanilla JS ES modules, Canvas 2D, inline SVG icons
 - Moon position/phase calculated with Meeus astronomical algorithms (with Open-Meteo data as primary source)
-- State persisted in `localStorage` (`weather.unit`, `weather.place`, `weather.anim`)
+- State persisted in `localStorage` (`weather.unit`, `weather.place`, `weather.anim`, `weather.locationConsent`)
 - Location can be shared via URL parameters: `?lat=52.16&lon=4.49&name=Leiden`
+- Coordinates are only sent to the weather APIs listed above to fetch the forecast; nothing is sent to the app author
 
 ## License
 
